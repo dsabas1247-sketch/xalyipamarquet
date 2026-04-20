@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xaltipa Market - Tu Tienda Local</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --verde: #0b3d2e;
+            --cafe: #5a2d0c;
+            --naranja: #f39c12;
+            --rojo: #c0392b;
+            --crema: #fdfaf6;
+        }
+
+        body {
+            background-color: var(--crema);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .bg-x-verde { background-color: var(--verde); }
+        .text-x-verde { color: var(--verde); }
+        .bg-x-naranja { background-color: var(--naranja); }
+        .text-x-naranja { color: var(--naranja); }
+        .border-x-cafe { border-color: var(--cafe); }
+
+        .btn-principal {
+            background-color: var(--naranja);
+            color: white;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-principal:hover {
+            background-color: var(--cafe);
+            transform: translateY(-2px);
+        }
+
+        .card-categoria {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        .card-categoria:hover {
+            transform: scale(1.03);
+        }
+
+        .ticket-modal {
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Estilo para las estrellas de reseña */
+        .stars { color: #fbbf24; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <!-- BARRA DE OFERTAS -->
+    <div class="bg-red-600 text-white text-center py-2 text-sm font-bold animate-pulse">
+        🔥 ¡OFERTAS DE INAUGURACIÓN! ENVÍOS GRATIS EN XALTIPA 🔥
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <header class="sticky top-0 z-50 bg-white shadow-lg border-b-4 border-x-cafe">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="cambiarVista('inicio')">
+                <img src="logo.png" alt="Logo Xaltipa" class="w-14 h-14 object-contain rounded-full shadow-sm bg-white">
+                <h1 class="text-2xl font-black text-x-verde tracking-tighter hidden sm:block">XALTIPA<span class="text-orange-500">MARKET</span></h1>
+            </div>
+
+            <nav class="flex items-center space-x-4 md:space-x-8">
+                <button onclick="cambiarVista('inicio')" class="font-bold text-gray-700 hover:text-x-naranja transition">Inicio</button>
+                <button onclick="cambiarVista('perfil')" class="flex items-center font-bold text-gray-700 hover:text-x-naranja">
+                    <span class="mr-1">👤</span> Perfil
+                </button>
+                <button onclick="cambiarVista('carrito')" class="relative flex items-center font-bold text-gray-700 hover:text-x-naranja">
+                    <span class="mr-1">🛒</span> 
+                    <span id="cart-badge" class="absolute -top-2 -right-3 bg-red-600 text-white text-[10px] rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR DINÁMICO -->
+    <main id="main-content" class="container mx-auto px-4 py-8">
+        <!-- El contenido se genera con JavaScript -->
+    </main>
+
+    <!-- MODAL DE TICKET -->
+    <div id="modal-ticket" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-[100] p-4">
+        <div class="bg-white p-6 rounded-lg max-w-sm w-full ticket-modal shadow-2xl">
+            <div class="text-center border-b-2 border-dashed border-gray-300 pb-4 mb-4">
+                <h2 class="font-bold text-xl">XALTIPA MARKET</h2>
+                <p class="text-xs">¡Gracias por tu preferencia!</p>
+                <p id="ticket-fecha" class="text-[10px] mt-1"></p>
+            </div>
+            <div id="ticket-items" class="text-sm space-y-2 mb-4">
+                <!-- Items del ticket -->
+            </div>
+            <div class="border-t-2 border-dashed border-gray-300 pt-4">
+                <div class="flex justify-between font-bold text-lg">
+                    <span>TOTAL:</span>
+                    <span id="ticket-total"></span>
+                </div>
+                <p class="text-[10px] mt-4 text-center text-gray-500 italic">Este no es un comprobante fiscal.</p>
+            </div>
+            <button onclick="cerrarTicket()" class="w-full mt-6 bg-x-verde text-white py-2 rounded font-bold">Cerrar y Limpiar Carrito</button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS Y ESTADO ---
+        const tienda = {
+            categorias: [
+                { id: 'ropa', nombre: 'Ropa y Estilo', img: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=800', desc: 'Tendencias locales y moda artesanal.' },
+                { id: 'comida', nombre: 'Alimentos Frescos', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=800', desc: 'Del campo a tu mesa, frescura garantizada.' },
+                { id: 'maquillaje', nombre: 'Belleza y Cuidado', img: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=800', desc: 'Resalta tu belleza con productos naturales.' }
+            ],
+            productos: {
+                ropa: [
+                    { id: 1, nombre: 'Playera', precio: 250, desc: 'Algodón premium con bordado local.', img: 'playera.jpg', stars: 5, reviews: 24 },
+                    { id: 2, nombre: 'Jeans Artesanales', precio: 600, desc: 'Mezclilla resistente de corte moderno.', img: 'jeans.png', stars: 4, reviews: 15 },
+                    { id: 3, nombre: 'Sudadera Térmica', precio: 450, desc: 'Ideal para las mañanas frescas.', img: 'https://picsum.photos/seed/ropa3/400', stars: 5, reviews: 8 }
+                ],
+                comida: [
+                    { id: 4, nombre: 'Canasta de Fruta', precio: 120, desc: 'Surtido de temporada seleccionado.', img: 'https://picsum.photos/seed/food1/400', stars: 5, reviews: 50 },
+                    { id: 5, nombre: 'Queso de Rancho', precio: 85, desc: '100% leche de vaca, sabor auténtico.', img: 'https://picsum.photos/seed/food2/400', stars: 4, reviews: 32 },
+                    { id: 6, nombre: 'Miel Orgánica', precio: 150, desc: 'Cosechada en colmenas locales.', img: 'https://picsum.photos/seed/food3/400', stars: 5, reviews: 12 }
+                ],
+                maquillaje: [
+                    { id: 7, nombre: 'Labial Matte', precio: 180, desc: 'Larga duración con aceites naturales.', img: 'https://picsum.photos/seed/make1/400', stars: 4, reviews: 19 },
+                    { id: 8, nombre: 'Base Hidratante', precio: 320, desc: 'Cobertura ligera con protección solar.', img: 'https://picsum.photos/seed/make2/400', stars: 5, reviews: 7 },
+                    { id: 9, nombre: 'Kit de Sombras', precio: 280, desc: 'Colores tierra inspirados en Xaltipa.', img: 'https://picsum.photos/seed/make3/400', stars: 4, reviews: 11 }
+                ]
+            }
+        };
+
+        let estado = {
+            vistaActual: 'inicio',
+            catSeleccionada: null,
+            carrito: JSON.parse(localStorage.getItem('x_carrito')) || [],
+            usuario: JSON.parse(localStorage.getItem('x_usuario')) || {
+                nombre: '', correo: '', telefono: '', direccion: ''
+            }
+        };
+
+        // --- FUNCIONES DE NAVEGACIÓN Y LÓGICA ---
+        function cambiarVista(vista, categoria = null) {
+            estado.vistaActual = vista;
+            estado.catSeleccionada = categoria;
+            render();
+            window.scrollTo(0,0);
+        }
+
+        function agregarAlCarrito(prod) {
+            estado.carrito.push(prod);
+            localStorage.setItem('x_carrito', JSON.stringify(estado.carrito));
+            actualizarBadge();
+            alert(`¡${prod.nombre} agregado al carrito!`);
+        }
+
+        function eliminarDelCarrito(idx) {
+            estado.carrito.splice(idx, 1);
+            localStorage.setItem('x_carrito', JSON.stringify(estado.carrito));
+            actualizarBadge();
+            render();
+        }
+
+        function actualizarBadge() {
+            document.getElementById('cart-badge').innerText = estado.carrito.length;
+        }
+
+        function guardarPerfil(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            estado.usuario = {
+                nombre: formData.get('nombre'),
+                correo: formData.get('correo'),
+                telefono: formData.get('telefono'),
+                direccion: formData.get('direccion')
+            };
+            localStorage.setItem('x_usuario', JSON.stringify(estado.usuario));
+            alert('¡Perfil actualizado correctamente!');
+            render();
+        }
+
+        function generarTicket() {
+            if (estado.carrito.length === 0) return alert('El carrito está vacío');
+            
+            const modal = document.getElementById('modal-ticket');
+            const itemsCont = document.getElementById('ticket-items');
+            const fechaCont = document.getElementById('ticket-fecha');
+            const totalCont = document.getElementById('ticket-total');
+
+            fechaCont.innerText = new Date().toLocaleString();
+            itemsCont.innerHTML = estado.carrito.map(p => `
+                <div class="flex justify-between">
+                    <span>${p.nombre}</span>
+                    <span>$${p.precio}</span>
+                </div>
+            `).join('');
+
+            const total = estado.carrito.reduce((acc, p) => acc + p.precio, 0);
+            totalCont.innerText = `$${total}`;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarTicket() {
+            estado.carrito = [];
+            localStorage.setItem('x_carrito', JSON.stringify([]));
+            actualizarBadge();
+            document.getElementById('modal-ticket').classList.add('hidden');
+            document.getElementById('modal-ticket').classList.remove('flex');
+            cambiarVista('inicio');
+        }
+
+        // --- RENDERIZADO ---
+        function render() {
+            const container = document.getElementById('main-content');
+            
+            // VISTA INICIO
+            if (estado.vistaActual === 'inicio') {
+                container.innerHTML = `
+                    <div class="text-center mb-12">
+                        <h2 class="text-4xl font-black text-x-verde mb-3">Descubre Xaltipa Market</h2>
+                        <p class="text-gray-600 max-w-2xl mx-auto italic">Apoya el comercio local con la mejor selección de productos de nuestra región.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        ${tienda.categorias.map(cat => `
+                            <div onclick="cambiarVista('productos', '${cat.id}')" class="card-categoria bg-white rounded-2xl overflow-hidden shadow-xl border-b-8 border-x-naranja">
+                                <img src="${cat.img}" class="w-full h-64 object-cover">
+                                <div class="p-6">
+                                    <h3 class="text-2xl font-bold text-x-verde mb-2">${cat.nombre}</h3>
+                                    <p class="text-gray-500 text-sm mb-4">${cat.desc}</p>
+                                    <span class="text-x-naranja font-black text-sm uppercase tracking-widest">Ver catálogo ➔</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // VISTA PRODUCTOS
+            else if (estado.vistaActual === 'productos') {
+                const prods = tienda.productos[estado.catSeleccionada];
+                const catInfo = tienda.categorias.find(c => c.id === estado.catSeleccionada);
+                container.innerHTML = `
+                    <div class="mb-8 flex items-center justify-between">
+                        <h2 class="text-3xl font-black text-x-verde uppercase tracking-tighter">${catInfo.nombre}</h2>
+                        <button onclick="cambiarVista('inicio')" class="text-sm font-bold text-x-cafe underline">← Regresar</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                        ${prods.map(p => `
+                            <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 flex flex-col h-full">
+                                <img src="${p.img}" class="w-full h-56 object-cover">
+                                <div class="p-6 flex flex-col flex-1">
+                                    <h4 class="text-xl font-bold mb-1">${p.nombre}</h4>
+                                    <div class="flex items-center mb-3">
+                                        <div class="stars text-sm">${'★'.repeat(p.stars)}${'☆'.repeat(5-p.stars)}</div>
+                                        <span class="text-xs text-gray-400 ml-2">(${p.reviews} reseñas)</span>
+                                    </div>
+                                    <p class="text-gray-600 text-sm mb-4 flex-1">${p.desc}</p>
+                                    <div class="flex justify-between items-center mt-auto">
+                                        <span class="text-2xl font-black text-x-verde">$${p.precio}</span>
+                                        <button onclick='agregarAlCarrito(${JSON.stringify(p)})' class="btn-principal px-6 py-2 rounded-full text-sm">Agregar 🛒</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // VISTA CARRITO
+            else if (estado.vistaActual === 'carrito') {
+                const total = estado.carrito.reduce((acc, p) => acc + p.precio, 0);
+                container.innerHTML = `
+                    <h2 class="text-3xl font-black text-x-verde mb-8">MI CARRITO</h2>
+                    <div class="flex flex-col lg:flex-row gap-8">
+                        <div class="flex-1 bg-white rounded-3xl p-6 shadow-xl">
+                            ${estado.carrito.length === 0 ? 
+                                `<p class="text-center py-10 text-gray-400 font-bold uppercase">No hay productos aún.</p>` :
+                                `<div class="space-y-4">
+                                    ${estado.carrito.map((p, i) => `
+                                        <div class="flex items-center justify-between border-b pb-4">
+                                            <div class="flex items-center space-x-4">
+                                                <img src="${p.img}" class="w-16 h-16 rounded-xl object-cover">
+                                                <div>
+                                                    <h5 class="font-bold">${p.nombre}</h5>
+                                                    <p class="text-x-naranja font-black">$${p.precio}</p>
+                                                </div>
+                                            </div>
+                                            <button onclick="eliminarDelCarrito(${i})" class="text-red-500 text-xs font-bold uppercase hover:underline">Quitar</button>
+                                        </div>
+                                    `).join('')}
+                                </div>`
+                            }
+                        </div>
+                        <div class="w-full lg:w-96 bg-x-verde text-white p-8 rounded-3xl shadow-2xl h-fit">
+                            <h4 class="text-xl font-bold mb-6 border-b border-white/20 pb-2 italic">Resumen de Compra</h4>
+                            <div class="flex justify-between mb-2"><span>Subtotal:</span><span>$${total}</span></div>
+                            <div class="flex justify-between mb-8 text-2xl font-black"><span>TOTAL:</span><span class="text-x-naranja">$${total}</span></div>
+                            <button onclick="generarTicket()" class="w-full bg-x-naranja text-white py-4 rounded-2xl font-black text-lg shadow-lg hover:scale-105 transition active:scale-95 disabled:opacity-50" ${estado.carrito.length === 0 ? 'disabled' : ''}>GENERAR TICKET 📄</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // VISTA PERFIL (INICIO DE SESIÓN)
+            else if (estado.vistaActual === 'perfil') {
+                container.innerHTML = `
+                    <div class="max-w-xl mx-auto bg-white p-10 rounded-3xl shadow-2xl border-t-8 border-x-cafe">
+                        <div class="text-center mb-8">
+                            <div class="text-5xl mb-4">👤</div>
+                            <h2 class="text-3xl font-black text-x-verde">MI PERFIL</h2>
+                            <p class="text-gray-500 text-sm italic">Configura tus datos de envío</p>
+                        </div>
+                        <form onsubmit="guardarPerfil(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Nombre Completo</label>
+                                <input name="nombre" value="${estado.usuario.nombre}" required class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-x-naranja outline-none transition" placeholder="Ej. Diego Bedoya">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Correo Electrónico</label>
+                                <input name="correo" type="email" value="${estado.usuario.correo}" required class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-x-naranja outline-none transition" placeholder="correo@ejemplo.com">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Teléfono</label>
+                                    <input name="telefono" value="${estado.usuario.telefono}" required class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-x-naranja outline-none transition" placeholder="55 1234 5678">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Estado/Región</label>
+                                    <input name="direccion" value="${estado.usuario.direccion}" required class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-x-naranja outline-none transition" placeholder="Edo. de México">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-x-verde text-white py-4 rounded-xl font-bold text-lg hover:bg-x-cafe transition mt-4">GUARDAR DATOS</button>
+                        </form>
+                    </div>
+                `;
+            }
+        }
+
+        // Inicializar la App
+        window.onload = () => {
+            render();
+            actualizarBadge();
+        };
+    </script>
+</body>
+</html>
